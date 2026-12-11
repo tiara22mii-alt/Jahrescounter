@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jahres-Countdown</title>
+<style>
+  :root{
+    --card-top:#f6eefa;
+    --card-bottom:#ecdff4;
+    --ink:#7a5a8c;
+    --line:#e9c6d9;
+    --accent:#e8a9c4;
+    --shadow:rgba(122,90,140,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --card-top:#4b3b5c;
+      --card-bottom:#3e304d;
+      --ink:#f3e6fa;
+      --line:#2a2035;
+      --accent:#e8a9c4;
+      --shadow:rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:transparent}
+  body{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(10px,2.6vw,18px);padding:12px;
+    font-family:Georgia,"Times New Roman",serif;color:var(--ink);
+  }
+  .title{
+    font-size:clamp(10px,2.4vw,13px);letter-spacing:.32em;text-transform:uppercase;opacity:.8;
+  }
+  .clock{display:flex;gap:clamp(8px,2.2vw,16px)}
+  .flip{
+    position:relative;
+    width:clamp(54px,17vw,112px);
+    height:clamp(78px,24vw,160px);
+    font-size:clamp(50px,16vw,108px);
+    font-weight:700;
+    perspective:700px;
+    filter:drop-shadow(0 6px 10px var(--shadow));
+  }
+  .half,.leaf>div{
+    position:absolute;left:0;right:0;overflow:hidden;
+    background:linear-gradient(180deg,var(--card-top),var(--card-bottom));
+  }
+  .half{height:50%}
+  .half.top{top:0;border-radius:14px 14px 0 0}
+  .half.bottom{bottom:0;border-radius:0 0 14px 14px;background:linear-gradient(180deg,var(--card-bottom),var(--card-top))}
+  .half span,.leaf span{
+    position:absolute;left:0;right:0;height:200%;
+    display:flex;align-items:center;justify-content:center;line-height:1;
+  }
+  .top span{top:0}
+  .bottom span{bottom:0}
+  .leaf{
+    position:absolute;left:0;right:0;top:0;height:50%;
+    transform-origin:bottom;transform-style:preserve-3d;
+    transition:transform .55s cubic-bezier(.45,.05,.55,.95);
+    z-index:3;
+  }
+  .leaf>div{inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .leaf .front{border-radius:14px 14px 0 0}
+  .leaf .back{
+    transform:rotateX(180deg);border-radius:0 0 14px 14px;
+    background:linear-gradient(180deg,var(--card-bottom),var(--card-top));
+  }
+  .leaf .back span{bottom:0;top:auto}
+  .leaf .front span{top:0}
+  .flip::after{
+    content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;
+    background:var(--line);z-index:5;
+  }
+  .sub{font-size:clamp(12px,3vw,16px);font-style:italic;opacity:.85;text-align:center}
+  .sub b{font-style:normal;color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="title">Tage bis Jahresende</div>
+
+  <div class="clock" id="clock">
+    <div class="flip" data-v="0"><div class="half top"><span>0</span></div><div class="half bottom"><span>0</span></div></div>
+    <div class="flip" data-v="2"><div class="half top"><span>2</span></div><div class="half bottom"><span>2</span></div></div>
+    <div class="flip" data-v="0"><div class="half top"><span>0</span></div><div class="half bottom"><span>0</span></div></div>
+  </div>
+
+  <div class="sub" id="sub">Noch <b>20 Tage</b> in 2026</div>
+
+<script>
+(function(){
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.flip'));
+  var sub = document.getElementById('sub');
+
+  function daysLeft(){
+    var n = new Date();
+    var y = n.getFullYear();
+    var today = Date.UTC(y, n.getMonth(), n.getDate());
+    var end = Date.UTC(y, 11, 31);
+    return {days: Math.round((end - today) / 86400000), year: y};
+  }
+
+  function setDigit(card, val){
+    var old = card.getAttribute('data-v');
+    if (old === val) return;
+    var top = card.querySelector('.half.top span');
+    var bottom = card.querySelector('.half.bottom span');
+    var leaf = document.createElement('div');
+    leaf.className = 'leaf';
+    leaf.innerHTML = '<div class="front"><span>' + old + '</span></div><div class="back"><span>' + val + '</span></div>';
+    top.textContent = val;
+    card.appendChild(leaf);
+    card.setAttribute('data-v', val);
+    void leaf.offsetWidth;
+    leaf.style.transform = 'rotateX(-180deg)';
+    setTimeout(function(){
+      bottom.textContent = val;
+      if (leaf.parentNode) leaf.parentNode.removeChild(leaf);
+    }, 600);
+  }
+
+  function render(){
+    var r = daysLeft();
+    var s = String(Math.max(r.days, 0));
+    while (s.length < 3) s = '0' + s;
+    s = s.slice(-3);
+    cards.forEach(function(c, i){ setDigit(c, s.charAt(i)); });
+    var word = r.days === 1 ? 'Tag' : 'Tage';
+    if (r.days <= 0) {
+      sub.innerHTML = 'Heute ist Silvester 🎉';
+    } else {
+      sub.innerHTML = 'Noch <b>' + r.days + ' ' + word + '</b> in ' + r.year;
+    }
+  }
+
+  render();
+  setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>
